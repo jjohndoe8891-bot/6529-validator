@@ -608,7 +608,10 @@ fn a_transfer_whose_first_verdict_came_too_late_goes_on_later() {
 /// them.)
 #[test]
 fn a_transfer_from_a_node_that_only_dials_out_starts_the_hold_through_a_dialed_peer() {
-    let (x, b, c) = (side("bridge-hold-x"), side("bridge-hold-b"), side("bridge-hold-c"));
+    // Without Kademlia: through it C can find X at B and dial it first, and
+    // X's copy would then come from a peer C dialed.
+    let new = |name: &str| side_config(name, true, |c| c.kademlia = false);
+    let (x, b, c) = (new("bridge-hold-x"), new("bridge-hold-b"), new("bridge-hold-c"));
     c.node.dial(&b.node);
     x.node.dial(&b.node);
     x.node.dial(&c.node);
