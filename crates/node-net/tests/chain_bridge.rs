@@ -623,7 +623,15 @@ fn a_transfer_from_a_node_that_only_dials_out_starts_the_hold_through_a_dialed_p
     let (mut x_port, mut b_port, mut c_port) = (x.bridge.port(), b.bridge.port(), c.bridge.port());
     let from = |s: &Side| Peer::Net(s.node.id.0.clone());
     let end = std::time::Instant::now() + Duration::from_secs(30);
+    let t0 = std::time::Instant::now();
+    let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+    let name = |p: &str| if p == x.node.id.0 { "X" } else if p == b.node.id.0 { "B" } else if p == c.node.id.0 { "C" } else { "?" };
+    let mesh = |s: &Side| match rt.block_on(s.hosts.get(true).handle.chain_mesh_peers(ChainTopic::Tx)) {
+        Ok(v) => v.iter().map(|p| name(&p.to_string())).collect::<Vec<_>>().join(","),
+        Err(e) => format!("{e:?}"),
+    };
     for n in 0u8.. {
+        let before = (mesh(&x), mesh(&b), mesh(&c));
         // A fresh transfer each try, until the meshes have formed.
         let tx = transfer(n);
         let want = p2p::chain::encode_list(std::slice::from_ref(&tx));
@@ -649,6 +657,12 @@ fn a_transfer_from_a_node_that_only_dials_out_starts_the_hold_through_a_dialed_p
                 copies.push((peer, l.chosen, l.ticket.is_some()));
             }
         }
+        let got: Vec<_> = copies.iter().map(|(p, chosen, ticket)| match p {
+            Peer::Net(id) => format!("{} chosen={chosen} ticket={ticket}", name(id)),
+            _ => "own".to_string(),
+        }).collect();
+        eprintln!("DIAG {} ms try {n}: mesh X=[{}] B=[{}] C=[{}] b_took={b_took} C got {got:?} hold={}",
+            t0.elapsed().as_millis(), before.0, before.1, before.2, c.bridge.counts().tx_hold_copies);
         if b_took && copies.len() == 2 {
             assert_eq!(copies[0], (from(&x), false, true), "X's copy first, from a peer that dialed C");
             assert_eq!(copies[1], (from(&b), true, false), "B's hold copy: chosen, no ticket");
