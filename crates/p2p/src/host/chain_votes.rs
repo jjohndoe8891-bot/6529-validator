@@ -396,6 +396,7 @@ impl Host {
     fn publish_vote_piece(&mut self, piece: Vec<u8>) -> Result<(), HostError> {
         let v = self.votes().ok_or(HostError::NoChain)?;
         if v.schedule.is_none() {
+            eprintln!("D46 {} at={} SENDER-NO-SCHEDULE", votes::unix_ms(), self.swarm.local_peer_id());
             return Err(HostError::Config("no vote schedule yet".into()));
         }
         let Some(info) = votes::piece_info(&piece) else {
@@ -450,6 +451,7 @@ impl Host {
         v.stats(peer).received += 1;
         let Some(schedule) = v.schedule.filter(|_| !v.publish_only) else {
             v.stats(peer).dropped += 1;
+            eprintln!("D46 {} at={} from={peer} RECEIVER-NO-SCHEDULE", votes::unix_ms(), self.swarm.local_peer_id());
             return;
         };
         let piece = match votes::read_payload(&payload) {
@@ -615,6 +617,7 @@ impl Host {
     /// A slot's vote deadline: the own pieces held for it go out; on a host
     /// that pads its own, padded, with dummies to make the slot's k frames.
     fn on_vote_due(&mut self, slot: u64, pieces: Vec<(Vec<u8>, PieceInfo)>) {
+        let me = *self.swarm.local_peer_id();
         let Some(v) = self.votes() else { return };
         let padded = v.padded;
         let Some(schedule) = v.schedule else { return };
@@ -643,7 +646,15 @@ impl Host {
             }
         }
         let Some(b) = self.votes_behaviour() else { return };
+        let picked = targets.len();
         let targets: Vec<PeerId> = targets.into_iter().filter(|p| b.speaks(p)).collect();
+        if !padded {
+            eprintln!(
+                "D46 {} at={me} DUE slot={slot} picked={picked} speaking={} to={targets:?}",
+                votes::unix_ms(),
+                targets.len()
+            );
+        }
         for peer in targets {
             for (payload, s, key) in &frames {
                 // On a home's session host every frame of the set goes as a

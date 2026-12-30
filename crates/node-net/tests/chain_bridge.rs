@@ -853,12 +853,28 @@ fn the_onion_host_passes_on_the_homes_own_vote_as_a_node_of_its_own_would() {
     o.bridge.vote_out().publish(own.clone());
     let from_o = Peer::Net(o.node.id.0.clone());
     let mut ticket = None;
+    let start = std::time::Instant::now();
+    let mut again = false;
     eventually("the home's driver holds O's copy", || {
         ticket = ticket.or_else(|| {
             inboxes.votes.take().into_iter().find(|(p, v)| *p == from_o && v.bytes == own.encode().unwrap())?.1.ticket
         });
+        // Diagnostics: after 30 s it is lost. Say what is known, then send it once more.
+        if ticket.is_none() && !again && start.elapsed() > Duration::from_secs(30) {
+            again = true;
+            let (c, h) = (o.bridge.counts(), bridge.counts());
+            eprintln!(
+                "D46-LOST genesis={} O={} sent={} failed={} onion={} home votes={} dropped={}",
+                schedule.genesis_ms, o.node.id.0, c.pieces_sent, c.pieces_failed, home.onion().0, h.votes, h.votes_dropped
+            );
+            o.bridge.vote_out().publish(own.clone());
+        }
         ticket.is_some()
     });
+    if again {
+        eprintln!("D46-RESCUED after sending once more, {} ms", start.elapsed().as_millis() - 30_000);
+        panic!("D46 the first piece was lost");
+    }
     // The engine's sum has the home's vote: it would forward nothing.
     bridge.vote_back().vote_verdict(ticket.unwrap(), Gossip::Accept, Forward::Nothing);
     eventually("O2 gets the home's piece from the onion host", || {
