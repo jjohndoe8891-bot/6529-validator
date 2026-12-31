@@ -18,7 +18,7 @@ with tempfile.TemporaryDirectory() as d:
                     p=Path(line[6:]);p.write_bytes(p.read_bytes().replace(b'\r\n',b'\n'))
             sp.run(['git','apply','--no-index','-'],input=changes[n].encode(),check=True)
         p=Path(files[n]);p.write_bytes(p.read_bytes()+b'\n'+cases[n].encode()+b'\n')
-        jobs=[['node','--test']+(['--test-name-pattern=^extra'] if base else [])+[str(p)]]
+        jobs=[['node','--test','--test-reporter=tap']+(['--test-name-pattern=^extra'] if base else [])+[str(p)]]
         rc=[sp.run(job).returncode for job in jobs]
     finally: os.chdir(src)
 sys.exit(int(any(rc)))
