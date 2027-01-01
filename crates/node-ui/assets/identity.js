@@ -634,7 +634,7 @@ export function delegationRows(I) {
 }
 // A day as the app writes one: weekday, day and month, with the year only
 // when it isn't this year's.
-export const dayWords = (ms) => { const d = Math.floor(Number(ms) / 86400000); return dayDate(d, new Date(Number(ms)).getUTCFullYear() !== new Date().getUTCFullYear()); };
+export const dayWords = (ms) => { const d = Math.floor(Number(ms) / 86400000); return dayDate(d, new Date(Number(ms)).getUTCFullYear() !== new Date(Date.now()).getUTCFullYear()); };
 // A record's expiry in words. The chain's no end is exactly expiry 0
 // (chain-exec delegations NO_EXPIRY: a Safe's delegation read "Thu 1 Jan
 // 1970" beside others' "No end"), as is NEVER. Any other value is a real
