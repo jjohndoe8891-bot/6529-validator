@@ -93,9 +93,9 @@ fn token_ids_expiry_and_amounts_read_as_the_chain_keeps_them() {
     }
     assert!(rating_of("-1,5").is_err() && rating_of("--5").is_err() && budget_of("-1", "--nic-budget").is_err());
     // A plus sign stays allowed, with or without commas; only one sign is.
-    for (text, value) in [("+5", 5), ("+1000", 1_000), ("+1,000", 1_000)] {
+    for (text, value) in [("+5", 5u32), ("+1000", 1_000), ("+1,000", 1_000)] {
         assert_eq!(rating_of(text).unwrap(), i64::from(value), "{text}");
-        assert_eq!(budget_of(text, "--rep-budget").unwrap(), u128::from(value.unsigned_abs()), "{text}");
+        assert_eq!(budget_of(text, "--rep-budget").unwrap(), u128::from(value), "{text}");
     }
     for bad in ["+", "++5", "+-5", "-+5", "++1,000", "+1,5", "+,100", "-", "+ 5"] {
         assert!(rating_of(bad).is_err() && budget_of(bad, "--nic-budget").is_err(), "{bad}");
