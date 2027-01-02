@@ -109,6 +109,13 @@ def self_test():
             (9, "[real](docs/Test.md#a-test)")
         ]
         check(root)
+        for text, numbers in (
+            ("Text\n```\n[example](missing.md)\n", [1]),
+            ("    ```\n\n[real](docs/Test.md#a-test)\n", [1, 2, 3]),
+        ):
+            first.write_text(text, encoding="utf-8")
+            assert [number for number, _ in prose(text)] == numbers
+            check(root)
         for url in ("docs/no.md", "docs/Test.md#void", "../outside", "http://example.org", "file:///foo"):
             first.write_text(f"[bad]({url})\n", encoding="utf-8")
             try:

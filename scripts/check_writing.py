@@ -198,6 +198,12 @@ def self_test() -> None:
             assert [(hit["line"], hit["rule"]) for hit in hits] == [
                 (1, "banned"), (10, "banned")
             ], hits
+        for text, numbers in (
+            ("This is a robust statement.\n```\nThis is a robust example.\n", [1]),
+            ("    ```\n\nThis is a robust statement.\n", [3]),
+        ):
+            path.write_text(text, encoding="utf-8")
+            assert [hit["line"] for hit in check(path, "guide.md")] == numbers
 
 
 def main(argv: list[str]) -> int:
