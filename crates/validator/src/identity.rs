@@ -370,8 +370,9 @@ pub fn units_of(s: &str, decimals: u32) -> Res<u128> {
 /// Not a whole number, or a comma that doesn't group thousands (usage).
 pub fn rating_of(s: &str) -> Res<i64> {
     let s = s.trim();
-    let (sign, digits) = s.strip_prefix('-').map_or(("", s), |d| ("-", d));
+    let (sign, digits) = s.strip_prefix('-').map_or_else(|| ("", s.strip_prefix('+').unwrap_or(s)), |d| ("-", d));
     ungrouped(digits)
+        .filter(|d| d.bytes().all(|b| b.is_ascii_digit()))
         .and_then(|d| format!("{sign}{d}").parse().ok())
         .ok_or_else(|| Fail::usage("--value: a whole number, such as 500 or -20"))
 }
@@ -382,7 +383,11 @@ pub fn rating_of(s: &str) -> Res<i64> {
 ///
 /// Not a whole number, or a comma that doesn't group thousands (usage).
 pub fn budget_of(s: &str, flag: &str) -> Res<u128> {
-    ungrouped(s.trim()).and_then(|d| d.parse().ok()).ok_or_else(|| Fail::usage(format!("{flag}: a whole number")))
+    let s = s.trim();
+    ungrouped(s.strip_prefix('+').unwrap_or(s))
+        .filter(|d| d.bytes().all(|b| b.is_ascii_digit()))
+        .and_then(|d| d.parse().ok())
+        .ok_or_else(|| Fail::usage(format!("{flag}: a whole number")))
 }
 
 /// Base units as the output writes them: two decimals, rounded down, with
@@ -439,8 +444,11 @@ pub fn signature_of(s: &str) -> Res<[u8; 65]> {
 }
 
 fn short(s: &str) -> String {
-    if s.len() > 14 && s.is_char_boundary(8) && s.is_char_boundary(s.len() - 4) {
-        format!("{}…{}", &s[..8], &s[s.len() - 4..])
+    let n = s.chars().count();
+    if n > 14 {
+        let head: String = s.chars().take(8).collect();
+        let tail: String = s.chars().skip(n - 4).collect();
+        format!("{head}…{tail}")
     } else {
         s.to_string()
     }

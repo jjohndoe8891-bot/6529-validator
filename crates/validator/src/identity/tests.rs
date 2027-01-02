@@ -92,6 +92,15 @@ fn token_ids_expiry_and_amounts_read_as_the_chain_keeps_them() {
         assert!(rating_of(bad).is_err() && budget_of(bad, "--nic-budget").is_err(), "{bad}");
     }
     assert!(rating_of("-1,5").is_err() && rating_of("--5").is_err() && budget_of("-1", "--nic-budget").is_err());
+    // A plus sign stays allowed, with or without commas; only one sign is.
+    for (text, value) in [("+5", 5), ("+1000", 1_000), ("+1,000", 1_000)] {
+        assert_eq!(rating_of(text).unwrap(), i64::from(value), "{text}");
+        assert_eq!(budget_of(text, "--rep-budget").unwrap(), u128::from(value.unsigned_abs()), "{text}");
+    }
+    for bad in ["+", "++5", "+-5", "-+5", "++1,000", "+1,5", "+,100", "-", "+ 5"] {
+        assert!(rating_of(bad).is_err() && budget_of(bad, "--nic-budget").is_err(), "{bad}");
+    }
+    assert!(budget_of("-1,000", "--rep-budget").is_err());
     assert_eq!(amount_text(1_234_567_000_000_000_000_000, 18), "1,234.56");
     assert_eq!(amount_text(9_999_999_999_999_999, 18), "0.00");
     assert_eq!(signed_text("-1234567"), "-1,234,567");
@@ -109,6 +118,17 @@ fn a_signature_is_65_bytes_and_a_wallets_v_moves_up() {
     // A signature copied in its shortened form is refused, never a panic.
     for cut in ["0x1234…56789abc", "0x12345678…6789é"] {
         assert!(signature_of(cut).is_err(), "{cut}");
+    }
+    // The message stays short wherever a byte cut would fall: in the first
+    // part, only in the last one, or in neither.
+    let middle = "7".repeat(200);
+    for (text, shown) in [
+        (format!("0x1234…{middle}abcd"), "0x1234…7…abcd"),
+        (format!("0x123456{middle}…ab"), "0x123456…7…ab"),
+        (format!("0x123456{middle}abcd"), "0x123456…abcd"),
+    ] {
+        let msg = signature_of(&text).unwrap_err().msg;
+        assert_eq!(msg, format!("--sig {shown}: a signature is 0x and 130 hex digits"));
     }
 }
 
