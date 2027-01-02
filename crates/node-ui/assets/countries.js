@@ -6,7 +6,7 @@
 
 const LIST = [
   "AD EUROPE|Andorra",
-  "AE ASIA|United Arab Emirates|UAE Emirates Dubai",
+  "AE ASIA|United Arab Emirates|UAE, Emirates, Dubai",
   "AF ASIA|Afghanistan",
   "AG NORTH_AMERICA|Antigua and Barbuda",
   "AI NORTH_AMERICA|Anguilla",
@@ -81,7 +81,7 @@ const LIST = [
   "FO EUROPE|Faroe Islands",
   "FR EUROPE|France",
   "GA AFRICA|Gabon",
-  "GB EUROPE|United Kingdom|UK Great Britain England Scotland Wales Northern Ireland",
+  "GB EUROPE|United Kingdom|UK, Great Britain, England, Scotland, Wales, Northern Ireland",
   "GD NORTH_AMERICA|Grenada",
   "GE ASIA|Georgia",
   "GF SOUTH_AMERICA|French Guiana",
@@ -237,7 +237,7 @@ const LIST = [
   "UA EUROPE|Ukraine",
   "UG AFRICA|Uganda",
   "UM NORTH_AMERICA|US Outlying Islands",
-  "US NORTH_AMERICA|United States|USA America",
+  "US NORTH_AMERICA|United States|USA, America",
   "UY SOUTH_AMERICA|Uruguay",
   "UZ ASIA|Uzbekistan",
   "VA EUROPE|Vatican City|Holy See",
@@ -280,7 +280,7 @@ const fold = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").t
 // The countries a search finds, best first: the code itself, a name that
 // starts with it, a word of the name, another name, then any part.
 export function findCountries(query, max = 8) {
-  const q = fold(query).trim();
+  const q = fold(query).trim().replace(/\s+/g, " ");
   if (!q) return [];
   const words = (s) => fold(s).split(/[\s(),-]+/).filter(Boolean);
   const rank = (c) => {
@@ -289,7 +289,9 @@ export function findCountries(query, max = 8) {
     if (n.startsWith(q)) return 1;
     if (words(c.name).some((w) => w.startsWith(q))) return 2;
     if (words(c.also).includes(q)) return 0.5;
-    if (words(c.also).some((w) => w.startsWith(q)) || fold(c.also).startsWith(q)) return 3;
+    // Commas separate the aliases; a multiword match stays inside one.
+    const aliases = fold(c.also).split(",").map((a) => " " + a.trim());
+    if (words(c.also).some((w) => w.startsWith(q)) || aliases.some((a) => a.includes(" " + q))) return 3;
     if (n.includes(q)) return 4;
     return -1;
   };

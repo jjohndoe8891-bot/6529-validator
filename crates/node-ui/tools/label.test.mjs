@@ -386,3 +386,18 @@ test("Space is chosen explicitly and sharing starts off", async () => {
   assert.match(textOf(rowOf(P.settings(off, actions(), ""), "Show my location")), /say nothing/);
   assert.doesNotMatch(U.publicLabel({ location: { ...space, country_source: "DETECTED" } }).text, /Space/);
 });
+
+test("country search finds multiword aliases from any word boundary", () => {
+  for (const query of ["Great Britain", "Great Brit", "Northern Ireland", "  great    britain  "]) {
+    assert.equal(C.findCountries(query)[0]?.code, "GB", query);
+  }
+  assert.equal(C.findCountries("Czech Republic")[0]?.code, "CZ");
+  assert.equal(C.findCountries("UK")[0]?.code, "GB");
+  assert.equal(C.findCountries("GB")[0]?.code, "GB");
+  assert.equal(C.findCountries("cote")[0]?.code, "CI");
+  for (const query of ["Britain England", "UK Great", "Wales Northern Ireland", "Emirates Dubai", "USA America"]) {
+    assert.deepEqual(C.findCountries(query), [], `${query} spans two aliases`);
+  }
+  assert.deepEqual(C.findCountries("ritain"), []);
+  assert.deepEqual(C.findCountries("Atlantis"), []);
+});
