@@ -1355,3 +1355,25 @@ fn a_claims_limits_in_words() {
     assert!(handle_ok_now("ally", true) && !handle_ok_now("ally", false) && handle_ok_now("alice", false));
     assert!(!handle_ok_now("al", true) && handle_ok("ally"));
 }
+
+#[test]
+fn review_extra_cases_for_signs_and_previews() {
+    for (text, value) in [("+5", 5u32), ("+1000", 1_000), ("+1,000", 1_000), (" 1,000 ", 1_000)] {
+        assert_eq!(rating_of(text).unwrap(), i64::from(value), "{text}");
+        assert_eq!(budget_of(text, "--rep-budget").unwrap(), u128::from(value), "{text}");
+    }
+    for bad in ["+", "++5", "+-5", "-+5", "++1,000", "+1,5", "+,100", "-", "+ 5", "+1,000,", "1,000+"] {
+        assert!(rating_of(bad).is_err() && budget_of(bad, "--nic-budget").is_err(), "{bad}");
+    }
+    assert_eq!(rating_of("-1,000").unwrap(), -1_000);
+    let middle = "7".repeat(200);
+    for (text, shown) in [
+        (format!("0x1234…{middle}abcd"), "0x1234…7…abcd"),
+        (format!("0x123456{middle}…ab"), "0x123456…7…ab"),
+        (format!("0x123456{middle}abcd"), "0x123456…abcd"),
+        ("é".repeat(300), "éééééééé…éééé"),
+    ] {
+        let msg = signature_of(&text).unwrap_err().msg;
+        assert_eq!(msg, format!("--sig {shown}: a signature is 0x and 130 hex digits"));
+    }
+}
